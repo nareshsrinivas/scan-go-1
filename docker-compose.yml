@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: scanpay_postgres
+    environment:
+      POSTGRES_DB: scanpay_db
+      POSTGRES_USER: scanpay_user
+      POSTGRES_PASSWORD: scanpay_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scanpay_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: scanpay_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://scanpay_user:scanpay_pass@postgres:5432/scanpay_db
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      N8N_PAYMENT_SUCCESS_WEBHOOK: http://n8n:5678/webhook/payment-success
+      N8N_EXIT_VERIFICATION_WEBHOOK: http://n8n:5678/webhook/exit-verification
+      AI_SERVICE_URL: http://ai_service:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: scanpay_frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+
+  # n8n Automation
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: scanpay_n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=admin123
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows
+
+  # AI Service (Optional)
+  ai_service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    container_name: scanpay_ai
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./ai_service:/app
+    command: uvicorn app:app --host 0.0.0.0 --port 8001 --reload
+
+volumes:
+  postgres_data:
+  n8n_data:
+
+networks:
+  default:
+    name: scanpay_network

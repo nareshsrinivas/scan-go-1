@@ -1,0 +1,14 @@
+# # AI Service Dependencies
+
+fastapi
+uvicorn[standard]
+pydantic
+
+# fastapi==0.109.0
+# uvicorn[standard]==0.27.0
+# pydantic==2.5.3
+
+# # Computer Vision (Optional - uncomment for production)
+# # opencv-python==4.8.1
+# # pillow==10.1.0
+# # numpy==1.26.2

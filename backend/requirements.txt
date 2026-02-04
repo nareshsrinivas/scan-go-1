@@ -1,0 +1,30 @@
+# FastAPI Core
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Database
+sqlalchemy
+asyncpg
+alembic
+
+# Data Validation
+pydantic
+pydantic-settings
+
+# Security & Authentication
+python-jose[cryptography]
+passlib[bcrypt]
+python-dotenv
+
+# HTTP Client (for n8n and AI service calls)
+httpx
+
+# CORS
+# python-cors==1.0.0
+
+# Logging
+python-json-logger
+
+fastapi[standard]
+alembic 
